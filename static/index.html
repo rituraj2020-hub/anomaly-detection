@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AnomalyGuard — E-Commerce Anomaly Detection</title>
+    <meta name="description" content="Real-time ML-powered anomaly detection dashboard for e-commerce transactions with 30-day region-wise analytics and day-level drill-down">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+    <!-- Header -->
+    <header class="header">
+        <div class="header-left">
+            <div class="logo">
+                <div class="logo-icon">🛡️</div>
+                <div>
+                    <h1>AnomalyGuard</h1>
+                    <span class="subtitle">ML-Powered E-Commerce Detection Engine</span>
+                </div>
+            </div>
+        </div>
+        <div class="header-right">
+            <div class="status-badge" id="mlStatus">
+                <span class="status-dot"></span>
+                <span>Isolation Forest: Training...</span>
+            </div>
+            <div class="status-badge active">
+                <span class="status-dot"></span>
+                <span>System Active</span>
+            </div>
+        </div>
+    </header>
+
+    <!-- KPI Cards -->
+    <section class="kpi-section">
+        <div class="kpi-card">
+            <div class="kpi-icon" style="--accent: #6366f1;">📦</div>
+            <div class="kpi-content">
+                <span class="kpi-value" id="totalOrders">0</span>
+                <span class="kpi-label">Total Orders</span>
+            </div>
+        </div>
+        <div class="kpi-card anomaly-kpi">
+            <div class="kpi-icon" style="--accent: #ef4444;">🚨</div>
+            <div class="kpi-content">
+                <span class="kpi-value" id="totalAnomalies">0</span>
+                <span class="kpi-label">Anomalies Detected</span>
+            </div>
+        </div>
+        <div class="kpi-card">
+            <div class="kpi-icon" style="--accent: #f59e0b;">📊</div>
+            <div class="kpi-content">
+                <span class="kpi-value" id="detectionRate">0%</span>
+                <span class="kpi-label">Detection Rate</span>
+            </div>
+        </div>
+        <div class="kpi-card">
+            <div class="kpi-icon" style="--accent: #10b981;">👥</div>
+            <div class="kpi-content">
+                <span class="kpi-value" id="activeCustomers">0</span>
+                <span class="kpi-label">Active Customers</span>
+            </div>
+        </div>
+    </section>
+
+    <!-- 30-Day Region Analytics Section -->
+    <section class="region-section">
+        <div class="panel region-panel">
+            <div class="panel-header">
+                <div class="region-header-left">
+                    <h2>📅 30-Day Region Analytics</h2>
+                    <span class="region-subtitle">Select a region · Click a day bar to drill down into customer details</span>
+                </div>
+                <div class="region-header-right">
+                    <!-- Region Selector -->
+                    <div class="region-selector-wrap">
+                        <label for="regionSelector" class="region-selector-label">Region</label>
+                        <select id="regionSelector" class="region-selector">
+                            <option value="US-East">🇺🇸 US-East</option>
+                            <option value="US-West">🌊 US-West</option>
+                            <option value="EU-West">🇪🇺 EU-West</option>
+                            <option value="India">🇮🇳 India</option>
+                            <option value="Asia-Pacific">🌏 Asia-Pacific</option>
+                            <option value="South America">🌎 South America</option>
+                        </select>
+                    </div>
+                    <!-- Hidden anomaly badge -->
+                    <span class="compensating-badge" id="compensatingBadge" style="display:none;">
+                        <span class="compensating-icon">⚡</span>
+                        <span id="compensatingCount">0</span> Hidden Anomalies
+                    </span>
+                </div>
+            </div>
+
+            <!-- Region KPI Summary Row -->
+            <div class="region-kpi-row" id="regionKpiRow">
+                <div class="region-kpi-item">
+                    <span class="region-kpi-value" id="regionTotalOrders">—</span>
+                    <span class="region-kpi-label">Orders (30d)</span>
+                </div>
+                <div class="region-kpi-item">
+                    <span class="region-kpi-value" id="regionTotalSpend">—</span>
+                    <span class="region-kpi-label">Revenue (30d)</span>
+                </div>
+                <div class="region-kpi-item">
+                    <span class="region-kpi-value anomaly-value" id="regionTotalAnomalies">—</span>
+                    <span class="region-kpi-label">Anomalies (30d)</span>
+                </div>
+                <div class="region-kpi-item">
+                    <span class="region-kpi-value" id="regionHiddenCount">—</span>
+                    <span class="region-kpi-label">Hidden Anomaly Days</span>
+                </div>
+            </div>
+
+            <!-- Daily Bar Chart -->
+            <div class="daily-chart-wrapper">
+                <div class="daily-chart-loading" id="dailyChartLoading">
+                    <div class="spinner"></div>
+                    <span>Loading 30-day data...</span>
+                </div>
+                <canvas id="dailyChart" width="900" height="260"></canvas>
+                <div class="daily-chart-legend">
+                    <span class="legend-dot legend-spend"></span><span>Daily Spend</span>
+                    <span class="legend-dot legend-anomaly"></span><span>Anomaly Spike</span>
+                    <span class="legend-dot legend-hidden"></span><span>⚡ Hidden Anomaly</span>
+                    <span class="legend-dash legend-avg"></span><span>Avg Spend</span>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Main Content -->
+    <main class="main-grid">
+        <!-- Left Panel: Anomaly Alerts -->
+        <section class="panel anomaly-panel">
+            <div class="panel-header">
+                <h2>🚨 Anomaly Alerts</h2>
+                <span class="badge" id="anomalyCount">0</span>
+            </div>
+            <div class="panel-body" id="anomalyList">
+                <div class="empty-state">
+                    <div class="empty-icon">🔍</div>
+                    <p>Monitoring for anomalies...</p>
+                    <span>Alerts will appear here when suspicious activity is detected</span>
+                </div>
+            </div>
+        </section>
+
+        <!-- Right Panel: Live Order Feed + Charts -->
+        <div class="right-panels">
+            <!-- Charts Row -->
+            <section class="panel chart-panel">
+                <div class="panel-header">
+                    <h2>📈 Detection Analytics</h2>
+                </div>
+                <div class="charts-grid">
+                    <div class="chart-container">
+                        <h3>Hourly Orders Distribution</h3>
+                        <canvas id="timelineChart" width="500" height="200"></canvas>
+                    </div>
+                    <div class="chart-container">
+                        <h3>Anomalies by Category</h3>
+                        <canvas id="categoryChart" width="300" height="200"></canvas>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Live Order Feed -->
+            <section class="panel order-panel">
+                <div class="panel-header">
+                    <h2>📋 Live Order Feed</h2>
+                    <span class="badge live-badge">30-DAY DATASET</span>
+                </div>
+                <div class="table-wrapper">
+                    <table class="order-table" id="orderTable">
+                        <thead>
+                            <tr>
+                                <th>Order ID</th>
+                                <th>Customer</th>
+                                <th>Region</th>
+                                <th>Product</th>
+                                <th>Qty</th>
+                                <th>Total</th>
+                                <th>Status</th>
+                            </tr>
+                        </thead>
+                        <tbody id="orderTableBody">
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+        </div>
+    </main>
+
+    <!-- Day Drill-Down Modal -->
+    <div class="modal-overlay" id="dayModal" style="display:none;">
+        <div class="modal-container day-modal-container">
+            <div class="modal-header">
+                <div class="modal-title-area">
+                    <h2 id="modalDayTitle">Day Details</h2>
+                    <div class="modal-day-subtitle" id="modalDaySubtitle"></div>
+                </div>
+                <button class="modal-close" id="dayModalClose" aria-label="Close modal">✕</button>
+            </div>
+            <!-- Day Summary Stats -->
+            <div class="modal-day-summary" id="modalDaySummary"></div>
+            <!-- Customer Cards -->
+            <div class="modal-body" id="dayModalBody">
+                <div class="modal-loading">
+                    <div class="spinner"></div>
+                    <span>Loading day details...</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Notification Toast -->
+    <div id="notification" class="notification" style="display:none;">
+        <span class="notification-icon">⚠️</span>
+        <span class="notification-text" id="notificationText"></span>
+    </div>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/socket.io/4.7.5/socket.io.min.js"></script>
+    <script src="/app.js"></script>
+</body>
+</html>

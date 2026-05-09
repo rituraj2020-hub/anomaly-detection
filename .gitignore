@@ -1,0 +1,17 @@
+# Virtual environment
+venv/
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+
+# Model artifacts
+model/dataset/
+model/trained/
+
+# OS
+.DS_Store
+
+# Virtual environment
+.venv/
